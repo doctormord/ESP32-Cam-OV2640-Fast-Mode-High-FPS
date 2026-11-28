@@ -307,12 +307,6 @@ Things that bite:
 - **On Windows, build from PowerShell, not Git Bash.** pioarduino doesn't support MSYS.
 - **The first `esp32cam_idf5` build can fail** while the framework is rebuilt. Run it again.
 - **Switching between an env with `custom_sdkconfig` and one without** makes pioarduino restore and rebuild the framework libraries each time.
-- **Don't build projects for an old `espressif32` platform (6.x) in the same `~/.platformio`.** Installing one replaced pioarduino's `framework-arduinoespressif32` and `tool-esptoolpy` packages here, and `pio run` then failed with `No module named 'esptool'`. Fix: delete `~/.platformio/packages/framework-arduinoespressif32` (it's reinstalled on the next build), then reinstall esptool:
-
-  ```powershell
-  & "$env:USERPROFILE\.platformio\penv\Scripts\python.exe" -m pip uninstall -y esptool
-  & "$env:USERPROFILE\.platformio\penv\Scripts\python.exe" -m pip install esptool==5.1.0
-  ```
 
 ---
 

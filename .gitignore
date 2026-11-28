@@ -8,3 +8,4 @@ dependencies.lock
 src/idf_component.yml.orig
 *.pyc
 __pycache__/
+*.log
