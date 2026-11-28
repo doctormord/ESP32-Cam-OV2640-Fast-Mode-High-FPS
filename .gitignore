@@ -1,0 +1,10 @@
+.pio/
+.vscode/
+managed_components/
+.dummy/
+sdkconfig.*
+sdkconfig.defaults
+dependencies.lock
+src/idf_component.yml.orig
+*.pyc
+__pycache__/

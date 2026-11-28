@@ -1,0 +1,21 @@
+SteadyCam - ESP32-CAM OV2640 firmware
+Licensed under the GNU General Public License v3.0 (see LICENSE).
+
+This project includes a modified copy of esp32-camera in lib/esp32-camera-steady/:
+
+  esp32-camera
+  Copyright Espressif Systems (Shanghai) PTE LTD
+  https://github.com/espressif/esp32-camera
+  Licensed under the Apache License, Version 2.0 (see lib/esp32-camera-steady/LICENSE).
+
+  Based on commit fb7b85b (the version shipped with Arduino-ESP32 core 3.3.7).
+  Changes made for this project:
+  - built for the OV2640 sensor and the ESP32 target only (source filter in library.json)
+  - JPEG DMA half-buffer size and count, camera task priority made configurable at runtime
+    (driver/cam_hal.c, target/esp32/ll_cam.c, driver/include/esp_camera_steady.h)
+  - optional 2-byte JPEG DMA sampling mode (target/esp32/ll_cam.c)
+  - build configuration in library.json
+
+The release binaries additionally contain the Arduino-ESP32 core (LGPL-2.1+) and ESP-IDF
+(Apache-2.0); their sources are available at https://github.com/espressif/arduino-esp32 and
+https://github.com/espressif/esp-idf.
