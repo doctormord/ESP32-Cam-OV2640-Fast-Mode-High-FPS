@@ -9,3 +9,5 @@ src/idf_component.yml.orig
 *.pyc
 __pycache__/
 *.log
+*.jsonl
+report/

@@ -49,7 +49,7 @@ Written in C++ with PlatformIO on Arduino core 3.3.7 / ESP-IDF 5.5. The framewor
 
 The comparison point is [easytarget/esp32-cam-webserver](https://github.com/easytarget/esp32-cam-webserver) **v4.0**, the popular extended CameraWebServer, built from source with Arduino core 2.0.9 (the same build this board ran in 2023). Its only change was being set up as an access point; everything else was left at its defaults.
 
-Both firmwares ran on the **same board, same spot, same scene**, one after the other, with a PC 1 m away connected directly to the access point (channel 6, HT40). Each value is a 16 s stream measured on the PC with [`tools/fwcompare.py`](tools/fwcompare.py). Raw data: [`tools/fwcompare_2026-11-28.jsonl`](tools/fwcompare_2026-11-28.jsonl). *Jitter* is the standard deviation of the time between frames as they arrive at the PC, so it includes Wi-Fi.
+Both firmwares ran on the **same board, same spot, same scene**, one after the other, with a PC 1 m away connected directly to the access point (channel 6, HT40). Each value is a 16 s stream measured on the PC with [`tools/fwcompare.py`](tools/fwcompare.py). *Jitter* is the standard deviation of the time between frames as they arrive at the PC, so it includes Wi-Fi.
 
 | Setting | easytarget v4.0 | SteadyCam |
 |---|---|---|
@@ -327,7 +327,7 @@ At the PC over Wi-Fi: σ ≈ 2–4 ms with core 3.3.7 (≈ 7–9 ms with 2.0.17)
 
 ### Which clock for which frame rate
 
-254 runs of 6 s (q8 and q12, five resolutions, target 30/25/20/18/15 fps, XCLK 8–32 MHz). *Exact* means the target divides the sensor rate, σ < 0.2 ms, nothing lost. Full report: [`report/index.html`](report/index.html), raw data `tools/matrix*.jsonl`.
+254 runs of 6 s (q8 and q12, five resolutions, target 30/25/20/18/15 fps, XCLK 8–32 MHz). *Exact* means the target divides the sensor rate, σ < 0.2 ms, nothing lost. Measured with `tools/matrix.py`; `tools/gen_report.py` turns the runs into an HTML report.
 
 | Target | QVGA, CIF | HVGA, VGA | SVGA |
 |---|---|---|---|
@@ -379,9 +379,8 @@ src/
   config.h            defaults: access point, fps, resolution, quality, XCLK
 lib/esp32-camera-steady/   Espressif esp32-camera (fb7b85b), OV2640/ESP32 only, tunable DMA (Apache-2.0)
 tools/
-  fwcompare.py        firmware comparison (stream fps, jitter, Mbit/s) + results
+  fwcompare.py        firmware comparison (stream fps, jitter, Mbit/s)
   matrix.py, analyze.py, gen_report.py   clock/fps measurement series and report generator
-report/index.html     measurement series report
 images/               screenshots
 platformio.ini        build environments, framework tuning
 min_spiffs.csv        partition table (same layout as easytarget, OTA compatible)
