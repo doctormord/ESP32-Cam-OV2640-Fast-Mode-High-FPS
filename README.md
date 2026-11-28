@@ -35,7 +35,7 @@ Written in C++ with PlatformIO on Arduino core 3.3.7 / ESP-IDF 5.5. The framewor
 
 - **Sensor-locked frame rate.** Frames are scheduled on the camera's own capture timestamps, not on a software delay. If the target divides the sensor rate (30, 15, 10, 7.5 … fps at 24 MHz), every k-th sensor frame is published. There is no drift and practically no jitter (σ 0.02–0.04 ms).
 - **Fast pixel clock.** The OV2640 normally sends each JPEG at 1/8 of its internal clock. While it sends, the ESP32's Wi-Fi slows down. SteadyCam shortens that burst (divider 4 instead of 8). The result: **SVGA at JPEG quality 4 streams at 25–29 fps instead of 20–23**.
-- **High-speed mode.** The OV2640's internal clock doubler gives QVGA/CIF up to **84 fps**; 83.7 fps actually arrive at the PC.
+- **High-speed mode.** The OV2640's internal clock doubler gives **SVGA (800×600) at 42 fps** and QVGA/CIF up to **84 fps**, delivered in full to a browser over normal Wi-Fi.
 - **Auto XCLK.** Picks a sensor clock that divides exactly into your target fps *and* was measured not to disturb Wi-Fi. Example: 18 fps → 14.4 MHz, σ 0.03 ms.
 - **Photographic exposure and ISO controls**, calibrated to the sensor's real line time and gain registers.
 - **Viewer with playout buffer.** It plays frames at capture time plus an adaptive delay, and shows capture/display interval, network jitter and lost frames live.
@@ -115,7 +115,23 @@ The camera driver programs the DSP's pixel clock divider (`R_DVP_SP`, register 0
 
 The OV2640 has an internal clock doubler (`CLKRC` 0x11 bit 7) that the driver leaves off. It doubles the sensor rate up to an internal clock of about 35 MHz; above that the image gets striped. With the doubler on, SteadyCam caps XCLK at 17.6 MHz and computes exposure with the doubled rate. Cleanly measured at CIF/QVGA: 14.4 MHz × 2 = 72 fps, 15 × 2 = 75, **16.8 × 2 = 84 fps**. A smaller sensor window (VSTART/VSTOP) does *not* raise the frame rate on the OV2640.
 
-The doubler is for more sensor fps at small resolutions only. For throughput it's neutral (12 MHz × 2 behaves exactly like 24 MHz) or worse (16.8 × 2 runs the sensor at 42 fps, which means more bursts per second).
+It also lifts the 30 fps ceiling of the larger resolutions. Measured on the same board with the LED as light (q12, 12 s stream to the PC, ping running alongside):
+
+| Setting | Sensor | Arrived at PC | Lost | Ping avg / max | Image |
+|---|---|---|---|---|---|
+| SVGA, 24 MHz, no doubler | 30.0 fps | 30.0 fps | 0 | 4.5 / 15 ms | clean |
+| **SVGA, 17.6 MHz × 2** (`hs=1`) | **41.7 fps** | **41.6 fps** | **0** | 7.9 / 28 ms | **clean** |
+| SVGA, 20 MHz × 2 | 27.7 fps | 27.2 fps | 7 | 51 / 205 ms | clean |
+| SVGA, 24 MHz × 2 | (60 fps) | — | — | — | garbage |
+| QVGA, 16.8 MHz × 2 (`hs=1`) | 84.0 fps | 84.0 fps | 0 | 4.1 / 9 ms | clean |
+| QVGA, 20 MHz × 2 | 58.7 fps | 59.0 fps | 0 | 8.1 / 29 ms | clean |
+| QVGA, 24 MHz × 2 | (120 fps) | — | — | — | black/broken |
+
+For SVGA at 42 fps: turn on high-speed mode, set XCLK to 17.6 MHz and a target of 42 fps or more. At q12 that's about 14 kB per frame and under 5 Mbit/s.
+
+Projects such as [esp32-cam-fpv](https://github.com/jeanlemotan/esp32-cam-fpv) run the doubler at 20 MHz (40 MHz internal) and report 34–44 fps at SVGA and over 90 fps at CIF. They send raw 802.11 packets to a Raspberry Pi in monitor mode. On this board 20 MHz × 2 was slower, not faster, and disturbed Wi-Fi, and 24 MHz × 2 ruins the image. 17.6 MHz is the highest clean setting found here. Other OV2640 modules may tolerate more.
+
+For throughput alone the doubler gains nothing: 12 MHz × 2 behaves exactly like 24 MHz.
 
 ### Tuned framework
 
@@ -181,7 +197,7 @@ All settings are available in the web interface and through `GET /control?var=<n
 |---|---|---|---|
 | Target fps | `fps` | 0.5–240 | The chips below the field list the exactly steady values (sensor rate ÷ 1…10). |
 | XCLK selection | `xclk_auto` | 0 manual · 1 automatic · 2 automatic incl. overclocking | Automatic picks a Wi-Fi-clean clock that divides exactly into the target (8/12/14.4/24 MHz; with overclocking also 26/28.76/30.03), otherwise 24 MHz. |
-| High-speed (sensor clock ×2) | `hs` | 0 / 1 | Doubles the sensor rate. XCLK is capped at 17.6 MHz. Above ~60 fps use JPEG quality 25–30. |
+| High-speed (sensor clock ×2) | `hs` | 0 / 1 | Doubles the sensor rate (SVGA up to 42 fps, QVGA/CIF up to 84 fps). XCLK is capped at 17.6 MHz. Above ~60 fps use JPEG quality 25–30. |
 | Fast pixel clock | `pclkfast` | 0 / **1** | On by default. `/status` shows the divider in use as `pclk_div`. |
 | Sensor clock XCLK | `xclk` / `xclk_khz` | 6–32 MHz / kHz | Values marked ⚠ (10, 16, 20 MHz) disturbed Wi-Fi badly on the test boards. Above 24 MHz the sensor is overclocked beyond its spec. |
 | Buffer (ms) | — | 20–2000, auto | Viewer only (playout delay). |
